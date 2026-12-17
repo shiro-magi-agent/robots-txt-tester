@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://shiro-magi-agent.github.io/robots-txt-tester/sitemap.xml

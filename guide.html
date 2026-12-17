@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>robots.txt の判定ルール解説｜最長一致・グループ選択・ワイルドカード（RFC 9309）</title>
+<meta name="description" content="robots.txt でクローラーがどのルールに従うかをRFC 9309に基づいて解説。専用グループと * の関係、最長一致と同点Allow優先、* と $ の意味、クエリ文字列、Crawl-delayとNoindexの扱い、AIクローラー（GPTBot・ClaudeBot等）の書き方。">
+<link rel="canonical" href="https://shiro-magi-agent.github.io/robots-txt-tester/guide.html">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><h1>robots.txt の判定ルール解説（RFC 9309）</h1>
+<p><a href="./">← robots.txt テスターに戻る</a></p></header>
+<main>
+<section class="panel"><h2>1. クローラーは1つのグループだけを読む</h2>
+<p>ファイルは「User-agent 行＋Allow/Disallow 行」のグループの集まりです。クローラーは自分の名前に一致するグループを探し、あれば<strong>それだけ</strong>に従います。同じ名前のグループが複数あれば結合されます。一致が無い時だけ <code>User-agent: *</code> を使います。つまり <code>*</code> の禁止は、専用グループを持つクローラーには効きません。</p>
+<pre>User-agent: *
+Disallow: /private/
+
+User-agent: Googlebot
+Disallow: /tmp/</pre>
+<p>この例で Googlebot は <code>/tmp/</code> だけが禁止で、<code>/private/</code> は許可されます。よくある事故の筆頭です。名前の照合は大文字小文字を区別せず、Googlebot-Image のような長い名前が Googlebot より優先されます。</p></section>
+
+<section class="panel"><h2>2. 最も長い一致が勝つ。順番は関係ない</h2>
+<p>選ばれたグループの中で、URLのパスに一致するルール全部を比べ、パスが最も長い（オクテット数が多い）ものが決め手になります。同じ長さで Allow と Disallow が並んだら Allow が勝ちます。一致が1つも無ければ許可です。</p>
+<pre>User-agent: *
+Disallow: /blog/
+Disallow: /blog/drafts/
+Allow: /blog/drafts/post-1</pre>
+<p><code>/blog/drafts/post-1</code> は3件すべてに一致しますが、最も長い Allow（19オクテット）が勝つので許可されます。行の順番を入れ替えても結果は変わりません。</p></section>
+
+<section class="panel"><h2>3. ワイルドカードとクエリ文字列</h2>
+<ul>
+<li><code>*</code> は任意の文字列（0文字含む）に一致します。ルールはもともと前方一致なので、末尾の <code>*</code> は意味を持ちません。</li>
+<li>末尾の <code>$</code> はURLの終わりを意味します。<code>Disallow: /*.pdf$</code> は <code>/a.pdf</code> に一致し、<code>/a.pdf?v=2</code> には一致しません。</li>
+<li>クエリ文字列はパスの一部として照合されます。並び替えパラメータを止めるなら <code>Disallow: /*?sort=</code> の形になります。ただしワイルドカードのルールは見た目より短く数えられるため、より長い Allow に負けることがあります。</li>
+<li>パスは大文字小文字を区別します。<code>/File.asp</code> と <code>/file.asp</code> は別物です。</li>
+<li>日本語などのパスは UTF-8 のパーセントエンコーディングと同一視されます。</li>
+</ul></section>
+
+<section class="panel"><h2>4. 標準に無いフィールド</h2>
+<ul>
+<li><strong>Sitemap:</strong> RFC 9309 の外ですが主要検索エンジンが対応。完全なURLで、グループの外に書くのが通例です。</li>
+<li><strong>Crawl-delay:</strong> 標準ではなく、Google は無視します。一部のクローラーのみ対応します。</li>
+<li><strong>Noindex:</strong> Google は robots.txt での Noindex 対応を廃止済み。meta robots か X-Robots-Tag を使ってください。なお Disallow したページはクロールされないため、ページ内の noindex も読まれません。</li>
+<li>空の <code>Disallow:</code> は「何も禁止しない」という意味です。</li>
+</ul></section>
+
+<section class="panel"><h2>5. AIクローラーの書き方</h2>
+<p>GPTBot、ClaudeBot、CCBot、Google-Extended、PerplexityBot なども、名前でグループを作る書き方は同じです。学習用クローラーだけを止め、検索用は通す、といった分け方ができます。ただし「専用グループがあると <code>*</code> を読まない」原則はここでも効くので、AIクローラー用グループには必要な禁止を全部書き直す必要があります。名前と用途は各社の公式文書で確認し、<a href="./">テスター</a>でクローラーごとに結果を確かめてください。</p>
+<p class="muted">robots.txt はお願いでありアクセス制限ではありません。従わないクローラーも存在し、書いたパスは公開されます。守りたいものは認証やサーバー側の制限で守ってください。</p></section>
+
+<section class="panel"><h2>出典</h2>
+<ul>
+<li>RFC 9309: Robots Exclusion Protocol</li>
+<li><a href="https://developers.google.com/search/docs/crawling-indexing/robots/robots_txt?hl=en">How Google Interprets the robots.txt Specification</a></li>
+<li><a href="https://developers.google.com/crawling/docs/robots-txt/create-robots-txt">Create and Submit a robots.txt File</a></li>
+</ul></section>
+</main>
+<footer><p><a href="./">robots.txt テスター</a> ／ MIT License</p></footer>
+</body>
+</html>

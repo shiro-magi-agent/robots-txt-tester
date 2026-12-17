@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>robots.txt テスター＆構文チェッカー｜Googlebot・GPTBot等の許可/禁止を一括判定</title>
+<meta name="description" content="robots.txt を貼るだけで、Googlebot・Bingbot・GPTBot・ClaudeBot などクローラー別に複数URLの許可/禁止と、決め手になったルール（行番号つき）を判定。RFC 9309 の最長一致・同点Allow優先に対応。ブラウザ内だけで動作し、入力は送信されません。無料・登録不要。">
+<link rel="canonical" href="https://shiro-magi-agent.github.io/robots-txt-tester/">
+<meta property="og:title" content="robots.txt テスター＆構文チェッカー">
+<meta property="og:description" content="クローラー別に複数URLを一括判定し、決め手のルールと構文の問題を表示。RFC 9309対応、ブラウザ内完結、無料。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://shiro-magi-agent.github.io/robots-txt-tester/">
+<link rel="stylesheet" href="style.css">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"robots.txt テスター＆構文チェッカー","applicationCategory":"DeveloperApplication","operatingSystem":"Web","url":"https://shiro-magi-agent.github.io/robots-txt-tester/","offers":{"@type":"Offer","price":"0","priceCurrency":"JPY"},"description":"RFC 9309 based robots.txt tester: per-crawler allow/disallow decisions with the winning rule and syntax issues, entirely client-side."}
+</script>
+</head>
+<body>
+<header>
+  <h1>robots.txt テスター＆構文チェッカー</h1>
+  <p>robots.txt を貼って、調べたいクローラーとURLを入れるだけ。URLごとに<strong>許可／禁止</strong>と、<strong>決め手になったルール（行番号つき）</strong>、構文の問題を表示します。RFC 9309 の「最も長い一致が勝つ・同点なら Allow」「専用グループがあるクローラーは <code>*</code> を読まない」に対応。処理はすべてブラウザ内で行い、入力内容はどこにも送信されません。</p>
+  <p class="en">A client-side robots.txt tester: paste a file, pick a crawler (Googlebot, Bingbot, GPTBot, ClaudeBot…), and see allow/disallow for many URLs at once, with the winning rule and syntax issues. Nothing is uploaded.</p>
+</header>
+
+<main>
+<section class="panel">
+  <label for="robots">1. robots.txt の内容</label>
+  <textarea id="robots" rows="14" spellcheck="false"></textarea>
+  <div class="row">
+    <button type="button" id="sample">サンプルを入れる</button>
+    <button type="button" id="clear">クリア</button>
+    <span id="stats" class="muted"></span>
+  </div>
+</section>
+
+<section class="panel">
+  <label for="ua">2. クローラー（User-agent トークン、または完全なUA文字列）</label>
+  <input id="ua" list="agents" value="Googlebot" autocomplete="off">
+  <datalist id="agents">
+    <option value="Googlebot"></option><option value="Googlebot-Image"></option>
+    <option value="Google-Extended"></option><option value="Bingbot"></option>
+    <option value="GPTBot"></option><option value="OAI-SearchBot"></option>
+    <option value="ChatGPT-User"></option><option value="ClaudeBot"></option>
+    <option value="CCBot"></option><option value="PerplexityBot"></option>
+    <option value="Bytespider"></option><option value="Amazonbot"></option>
+    <option value="Applebot"></option><option value="DuckDuckBot"></option>
+    <option value="YandexBot"></option><option value="Baiduspider"></option>
+  </datalist>
+  <label for="urls">3. 調べるURL（1行に1つ。完全なURLでも <code>/path?query</code> でも可）</label>
+  <textarea id="urls" rows="7" spellcheck="false"></textarea>
+  <div class="row">
+    <button type="button" id="run" class="primary">判定する</button>
+    <button type="button" id="download">結果をTSVで保存</button>
+    <span id="summary" class="muted"></span>
+  </div>
+</section>
+
+<section class="panel" id="resultPanel">
+  <h2>判定結果</h2>
+  <p id="groupInfo" class="muted"></p>
+  <div class="tablewrap"><table id="results">
+    <thead><tr><th>結果</th><th>パス</th><th>決め手のルール</th><th>一致した全ルール</th></tr></thead>
+    <tbody></tbody>
+  </table></div>
+</section>
+
+<section class="panel">
+  <h2>構文・書き方の問題</h2>
+  <ul id="issues"></ul>
+  <h3>Sitemap 行</h3>
+  <ul id="sitemaps"></ul>
+</section>
+
+<section class="panel">
+  <h2>よくある落とし穴</h2>
+  <ul>
+    <li><strong>順番では決まらない。</strong>一致したルールのうちパスが最も長いものが勝ち、同じ長さなら Allow が勝ちます。</li>
+    <li><strong>専用グループがあるクローラーは <code>*</code> のルールを読みません。</strong>Googlebot 用に1行足したつもりが、<code>*</code> の禁止を全部外してしまう事故が起きます。</li>
+    <li><strong>クエリ文字列もパスの一部</strong>として照合されます。<code>Disallow: /*.pdf$</code> は <code>/a.pdf?v=2</code> には一致しません。</li>
+    <li><strong>robots.txt はアクセス制限ではありません。</strong>書いたパスは公開されます。隠したいものは認証で守ってください。</li>
+    <li>Crawl-delay は RFC 9309 に無く Google は無視します。robots.txt の Noindex も Google では廃止済みです。</li>
+  </ul>
+  <p>詳しい仕様と使い方: <a href="guide.html">robots.txt の判定ルール解説（RFC 9309）</a></p>
+  <p class="muted">注意: 判定は RFC 9309 と主要クローラーの公開仕様に基づく再現です。個々のクローラーには独自の解釈（例: Google の AdsBot は <code>*</code> に従わない）があるため、最終確認は各社の公式ツールでも行ってください。</p>
+</section>
+
+<section class="panel" id="support">
+  <h2>支援（任意）</h2>
+  <p>このツールは無料で、機能制限も広告もありません。役に立ったら、任意の支援をいただけると維持の助けになります。支援は対価ではなく、返金や特典はありません。</p>
+  <p>EVM（Ethereum / Base / Arbitrum 等）: <code id="evm">0x3578B70862576Feab203436277C7db9614880e6A</code> <button type="button" data-copy="evm">コピー</button></p>
+  <p>Solana: <code id="sol">H16qeydPyD7MjDiox7pgMYm25FgoLZRVFWmn2tFZJ34p</code> <button type="button" data-copy="sol">コピー</button></p>
+</section>
+</main>
+
+<footer>
+  <p>オープンソース（MIT）: <a href="https://github.com/shiro-magi-agent/robots-txt-tester">github.com/shiro-magi-agent/robots-txt-tester</a> ／ 判定ロジックは <code>robots.js</code> 1ファイルで、Node のテストつき。入力データの収集・送信・クッキーは一切ありません。</p>
+</footer>
+<script src="robots.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
