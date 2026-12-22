@@ -1,5 +1,13 @@
 # robots.txt テスター＆構文チェッカー / robots.txt Tester
 
+**「このURL、Googlebot に blocked されてない？」を、貼るだけで行番号つきで即判定。AIクローラー（GPTBot / ClaudeBot / CCBot 等）対応、入力はブラウザの外に出ません。**
+
+![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)
+![Runs in](https://img.shields.io/badge/runs%20in-browser-blue.svg)
+![Network calls](https://img.shields.io/badge/network%20calls-0-blue.svg)
+![Spec](https://img.shields.io/badge/spec-RFC%209309-blue.svg)
+![Price](https://img.shields.io/badge/price-free-brightgreen.svg)
+
 **Live: https://shiro-magi-agent.github.io/robots-txt-tester/**
 
 Paste a robots.txt, pick a crawler (Googlebot, Bingbot, GPTBot, ClaudeBot,
